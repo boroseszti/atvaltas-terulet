@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terület Mértékegység Átváltó</title>
+    <style>
+        :root {
+            --primary-green: #2d5a27;
+            --accent-yellow: #f4d03f;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(rgba(0,0,0,0.1), rgba(0,0,0,0.1)), 
+                        url('https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?ixlib=rb-1.2.1&auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #game-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(5px);
+            border-radius: 40px;
+            padding: 40px;
+            box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+            width: 95%;
+            max-width: 650px;
+            text-align: center;
+            border: 6px solid var(--accent-yellow);
+        }
+
+        h1 {
+            color: var(--primary-green);
+            margin-top: 0;
+            font-size: 2.5rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        #butterfly-bar {
+            height: 90px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 25px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 60px;
+        }
+
+        .butterfly {
+            font-size: 55px;
+            display: inline-block;
+            transition: all 1.8s cubic-bezier(0.4, 0, 0.2, 1);
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.2));
+        }
+
+        .fly-away {
+            transform: translateY(-600px) translateX(400px) rotate(150deg) scale(0.3);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: #f0fdf4;
+            padding: 15px;
+            border-radius: 20px;
+            border: 3px solid #bbf7d0;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #166534;
+        }
+
+        .difficulty-nav {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .level-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1rem;
+            transition: 0.3s;
+            background: #e2e8f0;
+        }
+
+        .level-btn.active {
+            background: var(--primary-green);
+            color: white;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.3);
+        }
+
+        .question-area {
+            font-size: 3.2rem;
+            margin: 30px 0;
+            color: #222;
+            background: #fff;
+            padding: 30px;
+            border-radius: 25px;
+            border: 4px dashed var(--accent-yellow);
+            font-weight: bold;
+        }
+
+        .input-group {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            width: 220px;
+            padding: 15px;
+            font-size: 2.2rem;
+            border: 4px solid #ddd;
+            border-radius: 15px;
+            text-align: center;
+            outline: none;
+            background: #fff;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-green);
+            background: #f7fff7;
+        }
+
+        .target-unit-label {
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: var(--primary-green);
+        }
+
+        #check-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            font-size: 24px;
+            border-radius: 60px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #2e7d32;
+            transition: 0.1s;
+            font-weight: bold;
+        }
+
+        #check-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #2e7d32;
+        }
+
+        #feedback {
+            margin-top: 25px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            min-height: 1.6em;
+        }
+
+        .correct { color: #16a34a; }
+        .incorrect { color: #dc2626; }
+
+        .game-over-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 100;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-card">
+    <h1>Gyakoroljuk az átváltást! 🌸</h1>
+
+    <div class="difficulty-nav">
+        <button id="btn-easy" class="level-btn active" onclick="changeLevel('easy')">Könnyű (Egész)</button>
+        <button id="btn-hard" class="level-btn" onclick="changeLevel('hard')">Nehéz (Tizedes)</button>
+    </div>
+
+    <div id="butterfly-bar">
+        <span class="butterfly" id="life-1">🦋</span>
+        <span class="butterfly" id="life-2">🦋</span>
+        <span class="butterfly" id="life-3">🦋</span>
+        <span class="butterfly" id="life-4">🦋</span>
+        <span class="butterfly" id="life-5">🦋</span>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-box">
+            Pont: <span id="score-ratio">0 / 0</span>
+        </div>
+        <div class="stat-box">
+            Siker: <span id="score-percent">0</span>%
+        </div>
+    </div>
+
+    <div class="question-area" id="question-text">
+        Töltés...
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="user-input" placeholder="?" inputmode="decimal">
+        <span class="target-unit-label" id="target-label">...</span>
+    </div>
+
+    <button id="check-btn" onclick="processAnswer()">Ellenőrzés!</button>
+
+    <div id="feedback"></div>
+</div>
+
+<div id="game-over" class="game-over-modal">
+    <h2 style="font-size: 4rem; color: var(--accent-yellow);">Vége a játéknak!</h2>
+    <p id="final-stat" style="font-size: 2rem;"></p>
+    <button class="level-btn active" onclick="location.reload()" style="margin-top: 30px; padding: 20px 40px; font-size: 1.5rem;">Újrakezdés</button>
+</div>
+
+<script>
+    const units = [
+        { name: "mm²", factor: 1 },
+        { name: "cm²", factor: 100 },
+        { name: "dm²", factor: 10000 },
+        { name: "m²", factor: 1000000 },
+        { name: "a", factor: 100000000 },
+        { name: "ha", factor: 10000000000 },
+        { name: "km²", factor: 1000000000000 }
+    ];
+
+    let currentLevel = 'easy';
+    let correctAnswers = 0;
+    let totalQuestions = 0;
+    let lives = 5;
+    let currentTask = null;
+
+    // Segédfüggvény a tizedesvesszős formázáshoz
+    function formatNumber(num) {
+        return num.toString().replace('.', ',');
+    }
+
+    // Segédfüggvény a bemenet parse-olásához (vessző -> pont csere)
+    function parseInput(str) {
+        return parseFloat(str.replace(',', '.'));
+    }
+
+    function generateQuestion() {
+        if (lives <= 0) return;
+
+        let fromIdx = Math.floor(Math.random() * units.length);
+        let toIdx;
+        do {
+            toIdx = Math.floor(Math.random() * units.length);
+        } while (fromIdx === toIdx || Math.abs(fromIdx - toIdx) > 3);
+
+        let value;
+        if (currentLevel === 'easy') {
+            if (fromIdx > toIdx) {
+                value = Math.floor(Math.random() * 20) + 1;
+            } else {
+                const multiples = [100, 10000, 1000000];
+                const diff = toIdx - fromIdx;
+                value = (Math.floor(Math.random() * 50) + 1) * (multiples[diff-1] || 100);
+            }
+        } else {
+            value = parseFloat((Math.random() * 80 + 1).toFixed(Math.floor(Math.random() * 2) + 1));
+        }
+
+        const fromUnit = units[fromIdx];
+        const toUnit = units[toIdx];
+        const rawAnswer = (value * fromUnit.factor) / toUnit.factor;
+        const correctAnswer = Number(rawAnswer.toPrecision(10));
+
+        currentTask = {
+            fromValue: value,
+            fromName: fromUnit.name,
+            toName: toUnit.name,
+            answer: correctAnswer
+        };
+
+        // Kijelzés tizedesvesszővel
+        document.getElementById('question-text').innerHTML = `${formatNumber(value)} ${fromUnit.name}`;
+        document.getElementById('target-label').innerText = toUnit.name;
+        document.getElementById('user-input').value = "";
+        document.getElementById('user-input').focus();
+        document.getElementById('feedback').innerText = "";
+    }
+
+    function processAnswer() {
+        const inputStr = document.getElementById('user-input').value.trim();
+        if (inputStr === "" || lives <= 0) return;
+
+        const userVal = parseInput(inputStr);
+        if (isNaN(userVal)) {
+            document.getElementById('feedback').innerText = "Kérlek számot írj be!";
+            return;
+        }
+
+        totalQuestions++;
+        const isCorrect = Math.abs(userVal - currentTask.answer) < 0.00000001;
+        const feedbackEl = document.getElementById('feedback');
+
+        if (isCorrect) {
+            correctAnswers++;
+            feedbackEl.innerText = "Helyes! Nagyon ügyes vagy! ✨";
+            feedbackEl.className = "correct";
+        } else {
+            lives--;
+            document.getElementById(`life-${lives + 1}`).classList.add('fly-away');
+            feedbackEl.innerText = `Sajnos nem. A helyes válasz: ${formatNumber(currentTask.answer)} ${currentTask.toName}`;
+            feedbackEl.className = "incorrect";
+        }
+
+        updateUI();
+
+        if (lives <= 0) {
+            setTimeout(showGameOver, 1500);
+        } else {
+            setTimeout(generateQuestion, 2500);
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('score-ratio').innerText = `${correctAnswers} / ${totalQuestions}`;
+        const percent = totalQuestions === 0 ? 0 : Math.round((correctAnswers / totalQuestions) * 100);
+        document.getElementById('score-percent').innerText = percent;
+    }
+
+    function changeLevel(lvl) {
+        currentLevel = lvl;
+        document.getElementById('btn-easy').classList.toggle('active', lvl === 'easy');
+        document.getElementById('btn-hard').classList.toggle('active', lvl === 'hard');
+        generateQuestion();
+    }
+
+    function showGameOver() {
+        const percent = totalQuestions === 0 ? 0 : Math.round((correctAnswers / totalQuestions) * 100);
+        document.getElementById('final-stat').innerText = 
+            `${totalQuestions} feladatból ${correctAnswers} sikerült. Ez ${percent}%.`;
+        document.getElementById('game-over').style.display = 'flex';
+    }
+
+    window.onload = generateQuestion;
+
+    document.getElementById('user-input').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') processAnswer();
+    });
+</script>
+
+</body>
+</html>
